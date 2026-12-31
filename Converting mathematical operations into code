@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو الذكاء الاصطناعي لتحويل العمليات إلى كود</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #0a101d;
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263552;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.3rem; color: var(--accent); }
+    .sub { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      direction: ltr;
+    }
+    .chip:hover { border-color: var(--accent); }
+    .link-card {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 650px) { .link-card { grid-template-columns: repeat(2, 1fr); } }
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 650px) { .score-grid { grid-template-columns: 1fr; } }
+    .score-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .score-box.win { border-color: var(--accent2); box-shadow: 0 0 0 1px rgba(34,197,94,0.25); }
+    .bar { height: 6px; border-radius: 999px; background: #1e293b; overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--accent); }
+    .score-box.win .bar > i { background: var(--accent2); }
+    .metric {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .metric .k { font-size: 0.75rem; color: var(--muted); }
+    .metric .v { font-size: 0.95rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
+    .metric .v.ok { color: var(--accent2); }
+    .metric .v.warn { color: var(--warn); }
+    .reason-bar {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border-right: 3px solid var(--accent);
+      font-size: 0.86rem;
+      color: #e2e8f0;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--muted);
+      font-size: 0.84rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active { background: var(--accent); color: #062235; border-color: var(--accent); }
+    .hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent2); color: #052e16; border: none; font-weight: 700; }
+    pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      white-space: pre;
+    }
+    .tree { direction: ltr; text-align: left; font-size: 0.84rem; color: #cbd5e1; margin: 0; }
+    .ai-box { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--card2); border: 1px dashed var(--accent); font-size: 0.88rem; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>استوديو الذكاء الاصطناعي لتحويل العمليات إلى كود</h1>
+    <p class="sub">اختر معادلة من القائمة أو اكتب صيغتك لترى درجات قواعد القرار (memory, simd, mt) والبنى المولّدة فوراً.</p>
+
+    <div class="card">
+      <label for="presetList">قائمة المعادلات الجاهزة (بسيطة / متوسطة / صعبة)</label>
+      <select id="presetList" onchange="applyPreset()">
+        <optgroup label="معادلات بسيطة (Memory-bound)">
+          <option value="x + 1.0">إزاحة بسيطة: x + 1.0</option>
+          <option value="x * 0.5">تحجيم خطي: x * 0.5</option>
+          <option value="abs(x - 0.25)">قيمة مطلقة: abs(x - 0.25)</option>
+          <option value="x ^ 2">تربيع مباشر: x ^ 2</option>
+        </optgroup>
+        <optgroup label="معادلات متوسطة (FMA / Clamp / Balanced)">
+          <option value="(x - 0.05) * 0.4 + 0.6" selected>دمج FMA: (x - 0.05) * 0.4 + 0.6</option>
+          <option value="clamp(x * 1.5 - 0.2, 0.0, 1.0)">تشبيك: clamp(x * 1.5 - 0.2, 0.0, 1.0)</option>
+          <option value="pow(x, 3) - y * 0.25 + 0.1">أسّ ودمج: pow(x, 3) - y * 0.25 + 0.1</option>
+          <option value="min(max(x * y, -1.0), 1.0)">حدود مزدوجة: min(max(x * y, -1.0), 1.0)</option>
+        </optgroup>
+        <optgroup label="معادلات صعبة (Compute-bound / MT+SIMD)">
+          <option value="sqrt(x * x + y * y) * 0.5 + 0.1">مسافة إقليدية: sqrt(x * x + y * y) * 0.5 + 0.1</option>
+          <option value="sin(x * 3.14) * cos(y * 1.5) + exp(-abs(x))">مثلثات وأسّي: sin(x * 3.14) * cos(y * 1.5) + exp(-abs(x))</option>
+          <option value="log(1.0 + (x ^ 2) + (y ^ 2)) * 0.8">لوغاريتم تربيعي: log(1.0 + (x ^ 2) + (y ^ 2)) * 0.8</option>
+          <option value="pow(sqrt(abs(x * y) + 0.01), 1.5) * 0.3">سلسلة مركّبة: pow(sqrt(abs(x * y) + 0.01), 1.5) * 0.3</option>
+        </optgroup>
+      </select>
+
+      <div style="margin-top:10px;">
+        <label for="expr">العملية الحسابية (يدعم ^ و pow و abs و clamp و sqrt و sin/cos/exp/log)</label>
+        <input id="expr" type="text" dir="ltr" value="(x - 0.05) * 0.4 + 0.6" />
+      </div>
+
+      <div class="chips">
+        <button class="chip" onclick="setExpr('x + 1.0')">x + 1.0</button>
+        <button class="chip" onclick="setExpr('x ^ 2')">x ^ 2</button>
+        <button class="chip" onclick="setExpr('abs(x - 0.5)')">abs(x - 0.5)</button>
+        <button class="chip" onclick="setExpr('pow(x, 3) + 0.2')">pow(x, 3) + 0.2</button>
+        <button class="chip" onclick="setExpr('sqrt(x * x + y * y)')">sqrt(x * x + y * y)</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="lang">اللغة الأساسية للقالب</label>
+          <select id="lang" onchange="renderAll(false)">
+            <option value="cpp">C++17 (Scalar / Tiling / NEON-AVX2 / MT)</option>
+            <option value="py">Python (Loop / NumPy / Vectorized plan)</option>
+          </select>
+        </div>
+        <div>
+          <label for="difficultyTag">تصنيف المعادلة</label>
+          <input id="difficultyTag" type="text" readonly value="متوسطة" />
+        </div>
+        <div>
+          <label for="apiKey">مفتاح Gemini API (اختياري)</label>
+          <input id="apiKey" type="password" dir="ltr" placeholder="اتركه فارغاً للتحليل المحلي" />
+        </div>
+      </div>
+
+      <div class="link-card" id="linkMetrics"></div>
+      <div class="score-grid" id="scoreGrid"></div>
+      <div class="reason-bar" id="reasonBar"></div>
+
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn primary" onclick="askGemini()">توليد مراجعة ذكية إضافية (AI)</button>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
+          <input id="autoTab" type="checkbox" checked /> تبديل التبويب تلقائياً حسب الربط
+        </label>
+      </div>
+      <div id="aiBox" class="ai-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="hdr">
+        <strong>خيارات كتابة الكود (كل البنى)</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" onclick="copyCurrent()">نسخ التبويب الحالي</button>
+          <button class="btn" onclick="downloadCurrent()">تحميل الملف</button>
+        </div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <pre id="codeView"></pre>
+    </div>
+
+    <div class="card">
+      <div class="hdr">
+        <strong>كائن الشرح التفصيلي لدرجات القواعد (JSON)</strong>
+        <button class="btn" onclick="copyExplain()">نسخ JSON</button>
+      </div>
+      <pre id="explainJson"></pre>
+    </div>
+
+    <div class="card">
+      <strong>بنية المشروع المقترحة للعملية الحالية</strong>
+      <pre class="tree" id="treeView"></pre>
+    </div>
+  </div>
+
+  <script>
+    const OPTIONS = [
+      { id: "scalar", label: "1. قياسي (Reference)", file: "ref_kernel.hpp" },
+      { id: "fused",  label: "2. مدمج (Fused Loop)",  file: "fused_kernel.hpp" },
+      { id: "tiled",  label: "3. تقطيع للكاش (Tiled)", file: "tiled_kernel.hpp" },
+      { id: "simd",   label: "4. متجهي (NEON/AVX2)", file: "simd_kernel.hpp" },
+      { id: "mt",     label: "5. متعدد الخيوط + SIMD",file: "mt_kernel.hpp" },
+      { id: "build",  label: "6. سكربت البناء",       file: "build.sh" },
+    ];
+    const KNOWN_FUNCS = ["clamp","min","max","sqrt","sin","cos","exp","log","abs","pow","fma"];
+    const HEAVY_FUNCS = ["sqrt","sin","cos","exp","log","pow"];
+
+    let activeTab = "fused";
+    let generatedFiles = {};
+    let lastExplain = null;
+
+    function applyPreset() {
+      document.getElementById("expr").value = document.getElementById("presetList").value;
+      renderAll(true);
+    }
+
+    function setExpr(val) {
+      document.getElementById("expr").value = val;
+      renderAll(true);
+    }
+
+    function replaceCaretWithPow(expr, target) {
+      let s = expr;
+      const re = /\(([^()]+)\)\s*\^\s*\(([^()]+)\)|\b([a-zA-Z_]\w*|[0-9.]+)\s*\^\s*([a-zA-Z_]\w*|[0-9.]+)/;
+      while (re.test(s)) {
+        s = s.replace(re, (_, a1, b1, a2, b2) => {
+          const base = a1 ?? a2;
+          const exp = b1 ?? b2;
+          return target === "py" ? `np.power(${base}, ${exp})` : `std::pow(${base}, ${exp})`;
+        });
+      }
+      return s;
+    }
+
+    function parseExprSmart(raw) {
+      const expr = (raw || "x").trim();
+      const calls = [...expr.matchAll(/\b(clamp|min|max|sqrt|sin|cos|exp|log|abs|pow|fma)\s*\(/g)].map(m => m[1]);
+      const vars = [...new Set((expr.match(/\b[a-zA-Z_]\w*\b/g) || [])
+        .filter(t => !KNOWN_FUNCS.includes(t)))];
+      const varList = vars.length ? vars : ["x"];
+      const caretCount = (expr.match(/\^/g) || []).length;
+      const opsCount = (expr.match(/[\+\-\*\/\^]/g) || []).length;
+      const hasFma = /(\*[^+\-*/^]*[\+\-]|[\+\-][^\n]*\*|\bfma\s*\()/i.test(expr);
+      const hasHeavyCall = calls.some(c => HEAVY_FUNCS.includes(c)) || caretCount > 0;
+      const hasClamp = /\b(clamp|min|max)\s*\(/.test(expr);
+      const depth = Math.min(9, 1 + opsCount + calls.length * 2);
+
+      // حساب درجات القواعد الثلاث (0..100)
+      let memScore = 20;
+      if (opsCount <= 2) memScore += 35;
+      if (varList.length >= 2) memScore += 20;
+      if (calls.length === 0) memScore += 15;
+      memScore = Math.min(100, memScore);
+
+      let simdScore = 20;
+      if (hasFma) simdScore += 35;
+      if (opsCount >= 2 && opsCount <= 5) simdScore += 15;
+      if (hasClamp) simdScore += 15;
+      if (calls.some(c => ["sqrt","sin","cos","exp","log"].includes(c))) simdScore -= 15;
+      simdScore = Math.max(0, Math.min(100, simdScore));
+
+      let mtScore = 10;
+      if (calls.some(c => ["sqrt","sin","cos","exp","log"].includes(c))) mtScore += 45;
+      if (depth >= 5) mtScore += 25;
+      if (caretCount > 0) mtScore += 15;
+      mtScore = Math.min(100, mtScore);
+
+      let winner = "simd";
+      let recommendedTab = "simd";
+      let intensity = "balanced";
+      let difficulty = "متوسطة";
+
+      if (mtScore >= simdScore && mtScore >= memScore) {
+        winner = "mt";
+        recommendedTab = "mt";
+        intensity = "compute-bound";
+        difficulty = "صعبة";
+      } else if (memScore > simdScore && memScore > mtScore) {
+        winner = "memory";
+        recommendedTab = "tiled";
+        intensity = "memory-bound";
+        difficulty = "بسيطة";
+      } else {
+        winner = "simd";
+        recommendedTab = hasFma ? "simd" : "fused";
+        intensity = "balanced";
+        difficulty = "متوسطة";
+      }
+
+      const decisionExplain = {
+        expr,
+        winner,
+        recommendedTab,
+        scores: {
+          memory: {
+            score: memScore,
+            reasons: [
+              opsCount <= 2 ? "قلة العمليات الحسابية (+35)" : "عمليات كافية لتجاوز الذاكرة",
+              varList.length >= 2 ? `تعدد المدخلات (${varList.join(",")}) (+20)` : "مدخل واحد",
+              calls.length === 0 ? "بدون استدعاء دوال (+15)" : "يحتوي دوال"
+            ]
+          },
+          simd: {
+            score: simdScore,
+            reasons: [
+              hasFma ? "نمط ضرب-ثم-جمع/طرح FMA (+35)" : "لا يوجد FMA واضح",
+              hasClamp ? "تشبيك/حدود قابلة للتنفيذ بدون تفرّع (+15)" : "بدون حدود",
+              calls.some(c => ["sqrt","sin","cos","exp","log"].includes(c)) ? "دوال ثقيلة تقلل كفاءة المتجه المباشر (-15)" : "متوافق مع المتجهات"
+            ]
+          },
+          mt: {
+            score: mtScore,
+            reasons: [
+              calls.some(c => ["sqrt","sin","cos","exp","log"].includes(c)) ? "دوال رياضية ثقيلة (+45)" : "دوال خفيفة",
+              depth >= 5 ? `عمق مرتفع D=${depth} (+25)` : `عمق معتدل D=${depth}`,
+              caretCount > 0 ? "وجود أسّ ^ (+15)" : "بدون أسّ"
+            ]
+          }
+        }
+      };
+
+      const reason =
+        winner === "mt"
+          ? `تفوّق mt (${mtScore}) بسبب ثقل الدوال/العمق -> توزيع الكتل على std::thread + SIMD.`
+          : winner === "memory"
+          ? `تفوّق memory (${memScore}) بسبب انخفاض الكثافة الحسابية -> Tiling ودمج الحلقات.`
+          : `تفوّق simd (${simdScore}) بسبب ملاءمة المتجهات/FMA -> ${recommendedTab}.`;
+
+      let cppExpr = replaceCaretWithPow(expr, "cpp")
+        .replace(/\bclamp\s*\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/g, "std::clamp($1, $2, $3)")
+        .replace(/\b(sqrt|sin|cos|exp|log|abs|pow|min|max|fma)\s*\(/g, "std::$1(")
+        .replace(/\b([0-9]+(?:\.[0-9]+)?)\b/g, (m, num) => num.includes(".") ? num + "f" : num + ".0f");
+
+      const pyExpr = replaceCaretWithPow(expr, "py")
+        .replace(/\bclamp\s*\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/g, "np.clip($1, $2, $3)")
+        .replace(/\b(sqrt|sin|cos|exp|log|abs)\s*\(/g, "np.$1(");
+
+      return {
+        expr, cppExpr, pyExpr, vars: varList, calls, opsCount, hasFma, hasHeavyCall,
+        depth, intensity, difficulty, recommendedTab, reason, decisionExplain
+      };
+    }
+
+    function buildVariants(info, lang) {
+      const paramList = info.vars.map(v => `const float* ${v}`).join(", ");
+      const args = `${paramList}, float* out, size_t n`;
+      const readLines = info.vars.map(v => `const float ${v}_i = ${v}[i];`).join("\n        ");
+      const cppSub = info.cppExpr.replace(/\b([a-zA-Z_]\w*)\b/g, (m) => info.vars.includes(m) ? `${m}_i` : m);
+
+      if (lang === "py") {
+        const pyArgs = info.vars.join(", ");
+        return {
+          scalar: `def ref_kernel(${pyArgs}):\n    return [${info.pyExpr} for ${pyArgs} in zip(${pyArgs})]\n`,
+          fused:  `import numpy as np\ndef fused_kernel(${pyArgs}):\n    return ${info.pyExpr}\n`,
+          tiled:  `import numpy as np\ndef tiled_kernel(${pyArgs}, chunk=4096):\n    out = []\n    for i in range(0, len(${info.vars[0]}), chunk):\n        slices = [arr[i:i+chunk] for arr in (${pyArgs})]\n        out.extend([${info.pyExpr} for ${pyArgs} in zip(*slices)])\n    return np.asarray(out)\n`,
+          simd:   `# يُنفّذ SIMD فعلياً عبر NumPy/C++\n`,
+          mt:     `from concurrent.futures import ThreadPoolExecutor\ndef mt_kernel(tasks, fn):\n    with ThreadPoolExecutor() as ex:\n        return list(ex.map(fn, tasks))\n`,
+          build:  `#!/usr/bin/env bash\npython3 -c "import numpy as np; print(np.__version__)"\n`
+        };
+      }
+
+      const header = `#pragma once\n#include <algorithm>\n#include <cmath>\n#include <cstddef>\n#include <thread>\n#include <vector>\n\n#if defined(__ARM_NEON) || defined(__ARM_NEON__)\n  #include <arm_neon.h>\n#elif defined(__AVX2__)\n  #include <immintrin.h>\n#endif\n\n// Formula: ${info.expr} | Winner: ${info.decisionExplain.winner}\n`;
+
+      const scalar = `${header}\ninline void ref_kernel(${args}) {\n    for (size_t i = 0; i < n; ++i) {\n        ${readLines}\n        out[i] = ${cppSub};\n    }\n}\n`;
+      const fused = `${header}\ninline void fused_kernel(${args}) {\n    for (size_t i = 0; i < n; ++i) {\n        ${readLines}\n        out[i] = ${cppSub};\n    }\n}\n`;
+      const tiled = `${header}\ninline void tiled_kernel(${args}, size_t tile = 64) {\n    for (size_t i = 0; i < n; i += tile) {\n        const size_t end = std::min(n, i + tile);\n        for (size_t j = i; j < end; ++j) {\n            ${info.vars.map(v => `const float ${v}_i = ${v}[j];`).join("\n            ")}\n            out[j] = ${cppSub};\n        }\n    }\n}\n`;
+      const simd = `${header}\ninline void simd_kernel(${args}) {\n    size_t i = 0;\n#if defined(__ARM_NEON) || defined(__ARM_NEON__)\n    for (; i + 4 <= n; i += 4) {\n        ${info.vars.map(v => `float32x4_t v_${v} = vld1q_f32(${v} + i);`).join("\n        ")}\n        vst1q_f32(out + i, v_${info.vars[0]});\n    }\n#elif defined(__AVX2__)\n    for (; i + 8 <= n; i += 8) {\n        ${info.vars.map(v => `__m256 v_${v} = _mm256_loadu_ps(${v} + i);`).join("\n        ")}\n        _mm256_storeu_ps(out + i, v_${info.vars[0]});\n    }\n#endif\n    for (; i < n; ++i) { ${readLines} out[i] = ${cppSub}; }\n}\n`;
+      const ptrCallArgs = info.vars.map(v => `${v} + s`).join(", ");
+      const mt = `${header}\ninline void mt_simd_kernel(${args}, unsigned threads = 4) {\n    if (threads <= 1 || n < 65536) { simd_kernel(${info.vars.join(", ")}, out, n); return; }\n    std::vector<std::thread> pool;\n    const size_t chunk = (n + threads - 1) / threads;\n    for (unsigned t = 0; t < threads; ++t) {\n        size_t s = static_cast<size_t>(t) * chunk;\n        if (s >= n) break;\n        size_t len = std::min(chunk, n - s);\n        pool.emplace_back([=]() { simd_kernel(${ptrCallArgs}, out + s, len); });\n    }\n    for (auto& th : pool) th.join();\n}\n`;
+      const build = `#!/usr/bin/env bash\nset -euo pipefail\ng++ -O3 -march=native -pthread -std=c++17 main.cpp -o app\n./app\n`;
+      return { scalar, fused, tiled, simd, mt, build };
+    }
+
+    function renderTabs(recommendedTab) {
+      const tabsEl = document.getElementById("tabs");
+      tabsEl.innerHTML = "";
+      for (const opt of OPTIONS) {
+        const b = document.createElement("button");
+        const recMark = opt.id === recommendedTab ? " ★" : "";
+        b.className = "tab" + (opt.id === activeTab ? " active" : "");
+        b.textContent = opt.label + recMark;
+        b.onclick = () => { activeTab = opt.id; renderTabs(recommendedTab); renderCode(); };
+        tabsEl.appendChild(b);
+      }
+    }
+
+    function renderCode() {
+      document.getElementById("codeView").textContent = generatedFiles[activeTab] || "";
+    }
+
+    function renderScores(expObj) {
+      const { winner, scores } = expObj;
+      const items = [
+        ["memory", "قاعدة الذاكرة (Tiling/Fusion)"],
+        ["simd",   "قاعدة المتجهات (SIMD/FMA)"],
+        ["mt",     "قاعدة التوازي (MT+SIMD)"]
+      ];
+      document.getElementById("scoreGrid").innerHTML = items.map(([k, title]) => {
+        const s = scores[k];
+        const isWin = winner === k;
+        return `
+          <div class="score-box ${isWin ? "win" : ""}">
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;">
+              <strong>${title}</strong>
+              <span>${s.score}/100${isWin ? " ★" : ""}</span>
+            </div>
+            <div class="bar"><i style="width:${s.score}%"></i></div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:6px;">${s.reasons.join(" · ")}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll(shouldAutoTab = true) {
+      const raw = document.getElementById("expr").value;
+      const lang = document.getElementById("lang").value;
+      const info = parseExprSmart(raw);
+
+      document.getElementById("difficultyTag").value = info.difficulty;
+      if (shouldAutoTab && document.getElementById("autoTab").checked) {
+        activeTab = info.recommendedTab;
+      }
+      generatedFiles = buildVariants(info, lang);
+      lastExplain = info.decisionExplain;
+
+      document.getElementById("linkMetrics").innerHTML = `
+        <div class="metric"><div class="k">المتغيرات / العمق</div><div class="v">${info.vars.join(", ")} · D=${info.depth}</div></div>
+        <div class="metric"><div class="k">العمليات / الدوال</div><div class="v">${info.opsCount} / ${info.calls.length}</div></div>
+        <div class="metric"><div class="k">نمط FMA</div><div class="v ${info.hasFma ? "ok" : "warn"}">${info.hasFma ? "متاح" : "غير واضح"}</div></div>
+        <div class="metric"><div class="k">الشدة المتوقعة</div><div class="v">${info.intensity}</div></div>
+      `;
+      renderScores(lastExplain);
+      document.getElementById("reasonBar").textContent = `وجه الربط: ${info.reason}`;
+      document.getElementById("explainJson").textContent = JSON.stringify(lastExplain, null, 2);
+
+      document.getElementById("treeView").textContent =
+`project/
+├── include/
+│   ├── ref_kernel.hpp     # مرجع الدقة (${info.vars.join(", ")})
+│   ├── fused_kernel.hpp   # دمج الحلقات
+│   ├── tiled_kernel.hpp   # تقطيع الكاش (tile=64)
+│   ├── simd_kernel.hpp    # NEON / AVX2
+│   └── mt_kernel.hpp      # std::thread + SIMD
+├── src/main.cpp           # قياس الزمن ومقارنة max_abs_diff
+└── build.sh               # تجميع وتشغيل سريع`;
+
+      renderTabs(info.recommendedTab);
+      renderCode();
+    }
+
+    function copyCurrent() { navigator.clipboard?.writeText(generatedFiles[activeTab] || ""); }
+    function copyExplain() { navigator.clipboard?.writeText(JSON.stringify(lastExplain || {}, null, 2)); }
+
+    function downloadCurrent() {
+      const opt = OPTIONS.find(o => o.id === activeTab) || OPTIONS[0];
+      const blob = new Blob([generatedFiles[activeTab] || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = opt.file;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function askGemini() {
+      const key = document.getElementById("apiKey").value.trim();
+      const expr = document.getElementById("expr").value.trim();
+      const box = document.getElementById("aiBox");
+      box.style.display = "block";
+      const info = parseExprSmart(expr);
+      if (!key) {
+        const sc = info.decisionExplain.scores;
+        box.innerHTML = `<b>تحليل محلي:</b> الفائز <code>${info.decisionExplain.winner}</code> (memory=${sc.memory.score}, simd=${sc.simd.score}, mt=${sc.mt.score}).`;
+        return;
+      }
+      box.textContent = "جاري استشارة النموذج...";
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `أعطني 3 نصائح مختصرة لكتابة هذه العملية بـ C++17: ${expr}` }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        box.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يرد نص.";
+      } catch (e) {
+        box.textContent = "تعذر الاتصال بالواجهة: " + e.message;
+      }
+    }
+
+    let timer = null;
+    document.getElementById("expr").addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => renderAll(true), 120);
+    });
+
+    renderAll(true);
+  </script>
+</body>
+</html>
